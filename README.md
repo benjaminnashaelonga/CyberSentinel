@@ -1,95 +1,131 @@
+# CyberSentinel
 
-<div align="center">
+**Cybersecurity Management Platform**
 
-# 🛡️ CyberSentinel
+CyberSentinel is a cybersecurity management platform designed to centralize security monitoring and help organizations manage their IT security environment.
 
-### Cybersecurity Management Platform
+The project combines a modern web interface with a Python backend and a MySQL database.
 
-**Monitor. Detect. Protect.**
+> **Project status:** Under active development.
 
-A centralized cybersecurity management platform designed to monitor IT assets, manage security events, track threats and organize security alerts.
+## Features
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+- **Dashboard** — Centralized security overview.
+- **Threat Management** — View and manage security threats.
+- **Alerts Management** — Monitor and manage security alerts.
+- **Asset Management** — Organize and track IT assets.
+- **Reports** — Access security reports.
+- **Authentication** — User authentication with JWT.
 
-</div>
+## Technology Stack
 
----
-
-## 🔎 Overview
-
-CyberSentinel is a cybersecurity management platform built to help organizations centralize and organize their security operations.
-
-The platform focuses on providing visibility into IT assets, security events, threats and alerts through a unified interface.
-
-## ✨ Core Features
-
-- 📊 **Security Dashboard** — Centralized security overview.
-- 🖥️ **Asset Management** — Organize and monitor IT assets.
-- 🚨 **Alert Management** — Centralize and manage security alerts.
-- 🔍 **Threat Management** — Track and organize potential threats.
-- 📁 **Security Events** — Manage security-related events.
-- 📄 **Reports** — Generate structured security reports.
-
-## 🏗️ Architecture
-
-### Frontend
-- React
-- TypeScript
-- Modern dashboard interface
-
-### Backend
-- Python
-- FastAPI
-- REST API
-
-### Database
-- MySQL
-
-## 🛠️ Technology Stack
-
-| Technology | Purpose |
+| Component | Technology |
 |---|---|
-| React | Frontend |
-| TypeScript | Application development |
-| Python | Backend development |
-| FastAPI | REST API |
-| MySQL | Database |
-| Git | Version control |
+| Frontend | React, TypeScript |
+| Build Tool | Vite |
+| Backend | Python, FastAPI |
+| Database | MySQL |
+| ORM | SQLAlchemy |
+| Authentication | JWT |
 
-## 🎯 Project Objectives
+## Project Architecture
 
-- Improve IT security visibility.
-- Centralize security information.
-- Simplify alert and threat management.
-- Support structured cybersecurity operations.
-- Provide a foundation for future security automation.
+```text
+CyberSentinel/
+├── backend/
+│   ├── app/
+│   ├── routers/
+│   └── main.py
+├── frontend/
+│   └── src/
+├── routers/
+├── .gitignore
+└── README.md
+```
 
-## 🚀 Future Development
+*The architecture may evolve as development progresses.*
 
-- Advanced threat detection.
-- Automated security notifications.
-- Role-based access control.
-- Advanced analytics.
-- Security monitoring integrations.
+## Getting Started
 
-## 👨‍💻 Developer
+### Prerequisites
+
+- Python
+- Node.js and npm
+- MySQL
+- Git
+
+### Clone the repository
+
+```bash
+git clone https://github.com/benjaminnashaelonga/CyberSentinel.git
+cd CyberSentinel
+```
+
+### Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Configure your environment variables in a `.env` file. Do not publish passwords or secret keys.
+
+Start the API using the command configured for your backend:
+
+```bash
+uvicorn main:app --reload
+```
+
+API documentation:
+
+`http://127.0.0.1:8000/docs`
+
+### Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Use the local URL displayed by Vite in your terminal.
+
+## Security
+
+- Sensitive configuration belongs in environment variables.
+- Never commit `.env` files or database credentials.
+- Use a strong, unique JWT secret.
+- Configure production security settings before deployment.
+
+## Developer
 
 **Benjamin Nasha Elonga**
 
-Full-Stack Developer | IT Specialist | Cybersecurity Enthusiast
+GitHub: [@benjaminnashaelonga](https://github.com/benjaminnashaelonga)
 
-[GitHub Profile](https://github.com/benjaminnasha)
+Repository: [CyberSentinel](https://github.com/benjaminnashaelonga/CyberSentinel)
 
 ---
 
-<div align="center">
-
-**MONITOR • DETECT • PROTECT**
-
-Built with passion for cybersecurity and technology.
-
-</div>
+*CyberSentinel — Building a more organized approach to cybersecurity management.*
