@@ -1,0 +1,33 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
+dist/
+build/
+.expo/
+coverage/
+
+# Logs
+*.log
+
+# Local databases and backups
+*.db
+*.sqlite3
+*.bak
+*.dump
+
+# IDE and operating system
+.idea/
+.DS_Store
+Thumbs.db
