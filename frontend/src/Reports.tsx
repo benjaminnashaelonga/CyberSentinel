@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 
 const API = 'http://127.0.0.1:8000'
+const TOKEN_KEY = 'cybersentinel_token'
 
 type Period = '24h' | '7d' | '30d' | 'all'
 
@@ -37,39 +38,95 @@ interface ReportData {
   }[]
 }
 
+const emptyData: ReportData = {
+  statistics: {
+    total_assets: 0,
+    active_assets: 0,
+    total_events: 0,
+    critical_events: 0,
+    total_alerts: 0,
+    unread_alerts: 0,
+  },
+  severity_distribution: {
+    low: 0,
+    medium: 0,
+    high: 0,
+    critical: 0,
+  },
+  recent_events: [],
+  recent_alerts: [],
+}
+
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem(TOKEN_KEY)
+
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
 export default function Reports() {
-  const [data, setData] = useState<ReportData | null>(null)
+  const [data, setData] = useState<ReportData>(emptyData)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [period, setPeriod] = useState<Period>('7d')
   const [downloading, setDownloading] = useState(false)
 
-  const generatedAt = new Date().toLocaleString('fr-FR')
+  const loadReport = async () => {
+    setLoading(true)
+    setError('')
+
+    try {
+      const token = localStorage.getItem(TOKEN_KEY)
+
+      if (!token) {
+        throw new Error('Token absent. Reconnecte-toi à CyberSentinel.')
+      }
+
+      const response = await fetch(`${API}/dashboard/overview`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+      })
+
+      if (response.status === 401) {
+        throw new Error('Token invalide ou expiré. Reconnecte-toi à CyberSentinel.')
+      }
+
+      if (!response.ok) {
+        throw new Error(`Erreur serveur : ${response.status}`)
+      }
+
+      const result = await response.json()
+
+      setData({
+        statistics: {
+          ...emptyData.statistics,
+          ...(result.statistics || {}),
+        },
+        severity_distribution: {
+          ...emptyData.severity_distribution,
+          ...(result.severity_distribution || {}),
+        },
+        recent_events: Array.isArray(result.recent_events)
+          ? result.recent_events
+          : [],
+        recent_alerts: Array.isArray(result.recent_alerts)
+          ? result.recent_alerts
+          : [],
+      })
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de récupérer les données.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const loadReport = async () => {
-      try {
-        const response = await fetch(`${API}/dashboard/overview`)
-
-        if (!response.ok) {
-          throw new Error('Impossible de récupérer les données.')
-        }
-
-        const result: ReportData = await response.json()
-
-        setData(result)
-        setError('')
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Erreur de connexion au serveur.'
-        )
-      } finally {
-        setLoading(false)
-      }
-    }
-
     loadReport()
   }, [])
 
@@ -78,12 +135,26 @@ export default function Reports() {
     setError('')
 
     try {
+      const token = localStorage.getItem(TOKEN_KEY)
+
+      if (!token) {
+        throw new Error('Token absent. Reconnecte-toi à CyberSentinel.')
+      }
+
       const response = await fetch(
-        `${API}/reports/pdf?period=${period}`
+        `${API}/reports/pdf?period=${period}`,
+        {
+          method: 'GET',
+          headers: getAuthHeaders(),
+        }
       )
 
+      if (response.status === 401) {
+        throw new Error('Token invalide ou expiré. Reconnecte-toi.')
+      }
+
       if (!response.ok) {
-        let message = 'Erreur lors de la génération du PDF.'
+        let message = `Erreur PDF : ${response.status}`
 
         try {
           const result = await response.json()
@@ -97,7 +168,7 @@ export default function Reports() {
 
       const blob = await response.blob()
 
-      if (blob.size === 0) {
+      if (!blob.size) {
         throw new Error('Le fichier PDF généré est vide.')
       }
 
@@ -111,7 +182,9 @@ export default function Reports() {
       link.click()
       link.remove()
 
-      window.URL.revokeObjectURL(url)
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url)
+      }, 1000)
     } catch (err) {
       setError(
         err instanceof Error
@@ -129,7 +202,7 @@ export default function Reports() {
       medium: 'Moyenne',
       high: 'Élevée',
       critical: 'Critique',
-    }[severity.toLowerCase()] || severity)
+    }[severity?.toLowerCase()] || severity || 'Inconnue')
 
   const statusLabel = (status: string) =>
     ({
@@ -138,30 +211,10 @@ export default function Reports() {
       resolved: 'Résolu',
       unread: 'Non lue',
       read: 'Lue',
-    }[status] || status)
+    }[status?.toLowerCase()] || status || 'Inconnu')
 
   const formatDate = (date: string | null) =>
     date ? new Date(date).toLocaleString('fr-FR') : 'Date inconnue'
-
-  if (loading) {
-    return (
-      <div className="threat-panel">
-        Chargement des données de reporting...
-      </div>
-    )
-  }
-
-  if (!data) {
-    return (
-      <div className="threat-panel">
-        <h2>Erreur de génération</h2>
-        <p>{error || 'Aucune donnée disponible.'}</p>
-        <button onClick={() => window.location.reload()}>
-          Réessayer
-        </button>
-      </div>
-    )
-  }
 
   const stats = data.statistics
   const distribution = data.severity_distribution
@@ -197,20 +250,9 @@ export default function Reports() {
           flex-wrap: wrap;
         }
 
-        .reports-heading h2 {
-          margin: 0 0 7px;
-        }
-
-        .reports-heading p {
-          margin: 0;
-          color: #94a3b8;
-        }
-
-        .report-meta {
-          color: #94a3b8;
-          font-size: 13px;
-          margin-top: 8px;
-        }
+        .reports-heading h2 { margin: 0 0 7px; }
+        .reports-heading p { margin: 0; color: #94a3b8; }
+        .report-meta { color: #94a3b8; font-size: 13px; margin-top: 8px; }
 
         .report-actions {
           display: flex;
@@ -238,7 +280,7 @@ export default function Reports() {
         }
 
         .report-button:disabled {
-          opacity: 0.6;
+          opacity: .6;
           cursor: not-allowed;
         }
 
@@ -276,9 +318,7 @@ export default function Reports() {
           color: #f8fafc;
         }
 
-        .report-section h3 {
-          margin: 0 0 18px;
-        }
+        .report-section h3 { margin: 0 0 18px; }
 
         .report-severity {
           display: grid;
@@ -305,9 +345,7 @@ export default function Reports() {
         .report-fill.high { background: #f97316; }
         .report-fill.critical { background: #ef4444; }
 
-        .report-table-wrap {
-          overflow-x: auto;
-        }
+        .report-table-wrap { overflow-x: auto; }
 
         .report-table {
           width: 100%;
@@ -315,21 +353,15 @@ export default function Reports() {
           min-width: 650px;
         }
 
-        .report-table th,
-        .report-table td {
+        .report-table th, .report-table td {
           padding: 13px 10px;
           text-align: left;
           border-bottom: 1px solid #26364d;
           font-size: 13px;
         }
 
-        .report-table th {
-          color: #94a3b8;
-        }
-
-        .report-table td {
-          color: #e2e8f0;
-        }
+        .report-table th { color: #94a3b8; }
+        .report-table td { color: #e2e8f0; }
 
         .report-badge {
           padding: 5px 9px;
@@ -351,7 +383,7 @@ export default function Reports() {
           <h2>Centre de reporting SOC</h2>
           <p>Vue globale de la sécurité de votre infrastructure.</p>
           <div className="report-meta">
-            Rapport généré le {generatedAt}
+            Rapport généré le {new Date().toLocaleString('fr-FR')}
           </div>
         </div>
 
@@ -359,7 +391,7 @@ export default function Reports() {
           <select
             className="report-select"
             value={period}
-            onChange={(e) => setPeriod(e.target.value as Period)}
+            onChange={e => setPeriod(e.target.value as Period)}
           >
             <option value="24h">Dernières 24 heures</option>
             <option value="7d">7 derniers jours</option>
@@ -380,128 +412,138 @@ export default function Reports() {
       {error && (
         <div className="report-error">
           {error}
+          <button
+            onClick={loadReport}
+            style={{
+              marginLeft: 12,
+              padding: '6px 12px',
+              cursor: 'pointer',
+            }}
+          >
+            Réessayer
+          </button>
         </div>
       )}
 
-      <section className="report-grid">
-        {cards.map(card => (
-          <article className="report-card" key={card.label}>
-            <span>{card.label}</span>
-            <strong>{card.value}</strong>
-          </article>
-        ))}
-      </section>
+      {loading ? (
+        <div className="threat-panel">
+          Chargement des données de reporting...
+        </div>
+      ) : (
+        <>
+          <section className="report-grid">
+            {cards.map(card => (
+              <article className="report-card" key={card.label}>
+                <span>{card.label}</span>
+                <strong>{card.value}</strong>
+              </article>
+            ))}
+          </section>
 
-      <section className="report-section">
-        <h3>Répartition des menaces par gravité</h3>
+          <section className="report-section">
+            <h3>Répartition des menaces par gravité</h3>
 
-        {Object.entries(distribution).map(([severity, count]) => (
-          <div className="report-severity" key={severity}>
-            <span>{severityLabel(severity)}</span>
+            {Object.entries(distribution).map(([severity, count]) => (
+              <div className="report-severity" key={severity}>
+                <span>{severityLabel(severity)}</span>
 
-            <div className="report-track">
-              <div
-                className={`report-fill ${severity}`}
-                style={{
-                  width: `${
-                    totalSeverity
-                      ? (count / totalSeverity) * 100
-                      : 0
-                  }%`,
-                }}
-              />
+                <div className="report-track">
+                  <div
+                    className={`report-fill ${severity}`}
+                    style={{
+                      width: `${totalSeverity ? (count / totalSeverity) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+
+                <strong>{count}</strong>
+              </div>
+            ))}
+
+            <p className="report-meta">
+              Total des événements classifiés : {totalSeverity}
+            </p>
+          </section>
+
+          <section className="report-section">
+            <h3>Événements de sécurité récents</h3>
+
+            <div className="report-table-wrap">
+              <table className="report-table">
+                <thead>
+                  <tr>
+                    <th>Événement</th>
+                    <th>IP source</th>
+                    <th>Gravité</th>
+                    <th>Statut</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {data.recent_events.length === 0 ? (
+                    <tr>
+                      <td colSpan={5}>Aucun événement enregistré.</td>
+                    </tr>
+                  ) : data.recent_events.map(event => (
+                    <tr key={event.id}>
+                      <td>{event.title}</td>
+                      <td>{event.source_ip || 'Inconnue'}</td>
+                      <td>
+                        <span className="report-badge">
+                          {severityLabel(event.severity)}
+                        </span>
+                      </td>
+                      <td>{statusLabel(event.status)}</td>
+                      <td>{formatDate(event.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </section>
 
-            <strong>{count}</strong>
+          <section className="report-section">
+            <h3>Alertes récentes</h3>
+
+            <div className="report-table-wrap">
+              <table className="report-table">
+                <thead>
+                  <tr>
+                    <th>Alerte</th>
+                    <th>Gravité</th>
+                    <th>Statut</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {data.recent_alerts.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>Aucune alerte enregistrée.</td>
+                    </tr>
+                  ) : data.recent_alerts.map(alert => (
+                    <tr key={alert.id}>
+                      <td>{alert.title}</td>
+                      <td>
+                        <span className="report-badge">
+                          {severityLabel(alert.severity)}
+                        </span>
+                      </td>
+                      <td>{statusLabel(alert.status)}</td>
+                      <td>{formatDate(alert.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="report-footer">
+            CyberSentinel · Rapport de sécurité généré à partir des données du serveur
           </div>
-        ))}
-
-        <p className="report-meta">
-          Total des événements classifiés : {totalSeverity}
-        </p>
-      </section>
-
-      <section className="report-section">
-        <h3>Événements de sécurité récents</h3>
-
-        <div className="report-table-wrap">
-          <table className="report-table">
-            <thead>
-              <tr>
-                <th>Événement</th>
-                <th>IP source</th>
-                <th>Gravité</th>
-                <th>Statut</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {data.recent_events.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>Aucun événement enregistré.</td>
-                </tr>
-              ) : (
-                data.recent_events.map(event => (
-                  <tr key={event.id}>
-                    <td>{event.title}</td>
-                    <td>{event.source_ip || 'Inconnue'}</td>
-                    <td>
-                      <span className="report-badge">
-                        {severityLabel(event.severity)}
-                      </span>
-                    </td>
-                    <td>{statusLabel(event.status)}</td>
-                    <td>{formatDate(event.created_at)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="report-section">
-        <h3>Alertes récentes</h3>
-
-        <div className="report-table-wrap">
-          <table className="report-table">
-            <thead>
-              <tr>
-                <th>Alerte</th>
-                <th>Gravité</th>
-                <th>Statut</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {data.recent_alerts.length === 0 ? (
-                <tr>
-                  <td colSpan={4}>Aucune alerte enregistrée.</td>
-                </tr>
-              ) : (
-                data.recent_alerts.map(alert => (
-                  <tr key={alert.id}>
-                    <td>{alert.title}</td>
-                    <td>
-                      <span className="report-badge">
-                        {severityLabel(alert.severity)}
-                      </span>
-                    </td>
-                    <td>{statusLabel(alert.status)}</td>
-                    <td>{formatDate(alert.created_at)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="report-footer">
-        CyberSentinel · Rapport de sécurité généré à partir des données du serveur
-      </div>
+        </>
+      )}
     </div>
   )
 }

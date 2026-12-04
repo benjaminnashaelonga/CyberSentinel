@@ -36,17 +36,33 @@ function Threats() {
       setLoading(true);
       setError("");
 
+      const token = localStorage.getItem("cybersentinel_token");
+
+      if (!token) {
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
+
       const params = new URLSearchParams();
       if (search) params.set("search", search);
       if (severityFilter) params.set("severity", severityFilter);
       if (statusFilter) params.set("status", statusFilter);
 
       const response = await fetch(
-        `${API_URL}/threats/?${params.toString()}`
+        `${API_URL}/threats/?${params.toString()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
       );
 
+      if (response.status === 401) {
+        localStorage.removeItem("cybersentinel_token");
+        throw new Error("Authentification expirée. Veuillez vous reconnecter.");
+      }
+
       if (!response.ok) {
-        throw new Error("Impossible de charger les menaces.");
+        throw new Error(`Erreur HTTP ${response.status} : impossible de charger les menaces.`);
       }
 
       const data = await response.json();
@@ -70,6 +86,12 @@ function Threats() {
     try {
       setError("");
 
+      const token = localStorage.getItem("cybersentinel_token");
+
+      if (!token) {
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
+
       const payload = {
         ...form,
         source_ip: form.source_ip || null,
@@ -82,10 +104,18 @@ function Threats() {
           : `${API_URL}/threats/`,
         {
           method: editingId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(payload),
         }
       );
+
+      if (response.status === 401) {
+        localStorage.removeItem("cybersentinel_token");
+        throw new Error("Authentification expirée. Veuillez vous reconnecter.");
+      }
 
       if (!response.ok) {
         throw new Error("Échec de l'enregistrement.");
@@ -120,9 +150,23 @@ function Threats() {
     try {
       setError("");
 
+      const token = localStorage.getItem("cybersentinel_token");
+
+      if (!token) {
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
+
       const response = await fetch(`${API_URL}/threats/${id}`, {
         method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
+
+      if (response.status === 401) {
+        localStorage.removeItem("cybersentinel_token");
+        throw new Error("Authentification expirée. Veuillez vous reconnecter.");
+      }
 
       if (!response.ok) {
         throw new Error("Impossible de supprimer cette menace.");

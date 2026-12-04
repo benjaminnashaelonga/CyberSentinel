@@ -45,7 +45,22 @@ export default function Dashboard() {
 
     const loadDashboard = async () => {
       try {
-        const response = await fetch(`${API}/dashboard/overview`)
+        const token = localStorage.getItem('cybersentinel_token')
+
+        if (!token) {
+          throw new Error('Session expirée. Veuillez vous reconnecter.')
+        }
+
+        const response = await fetch(`${API}/dashboard/overview`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (response.status === 401) {
+          localStorage.removeItem('cybersentinel_token')
+          throw new Error('Authentification expirée. Veuillez vous reconnecter.')
+        }
 
         if (!response.ok) {
           throw new Error(`Erreur HTTP ${response.status}`)
@@ -87,9 +102,8 @@ export default function Dashboard() {
   if (error && !data) {
     return (
       <section className="page-panel">
-        <h2>Connexion au serveur impossible</h2>
+        <h2>Accès au centre de sécurité impossible</h2>
         <p>{error}</p>
-        <p>Vérifie que le backend CyberSentinel fonctionne sur le port 8000.</p>
         <button onClick={() => window.location.reload()}>
           Réessayer
         </button>
